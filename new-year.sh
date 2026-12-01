@@ -23,7 +23,13 @@ if [[ ! -f $day_template ]]; then
     echo "Missing day script template: $day_template" >&2
     exit 1
 fi
-mkdir -p -- "$year_dir/src/bin" "$year_dir/inputs"
+for template in all.rs build.rs lib.rs; do
+    if [[ ! -f "$base_dir/templates/$template" ]]; then
+        echo "Missing template: $base_dir/templates/$template" >&2
+        exit 1
+    fi
+done
+mkdir -p -- "$year_dir/src/bin" "$year_dir/inputs" "$year_dir/.cargo"
 
 # Consume the heredoc even when keeping an existing file.
 write_file() {
@@ -42,8 +48,32 @@ write_file "$year_dir/Cargo.toml" <<EOF
 name = "aoc$year"
 version = "0.1.0"
 edition = "2024"
+default-run = "all"
 
 [dependencies]
+serde_json = "1.0"
+criterion = { version = "0.8.2", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Tests stay in the individual day binaries.
+[[bin]]
+name = "all"
+path = "src/bin/all.rs"
+test = false
+bench = false
+EOF
+
+write_file "$year_dir/.cargo/config.toml" <<'EOF'
+# Optimize for the machine compiling these local puzzle solutions.
+# This applies to every profile. Run Cargo from this year directory.
+# Rebuild on other machines rather than distributing these binaries.
+[build]
+rustflags = ["-C", "target-cpu=native"]
 EOF
 
 write_file "$year_dir/.gitignore" <<'EOF'
@@ -52,56 +82,10 @@ write_file "$year_dir/.gitignore" <<'EOF'
 /.env
 EOF
 
-write_file "$year_dir/src/lib.rs" <<'EOF'
-use std::{env, error::Error, fmt::Display, io, path::PathBuf, time::Instant};
+write_file "$year_dir/build.rs" < "$base_dir/templates/build.rs"
+write_file "$year_dir/src/bin/all.rs" < "$base_dir/templates/all.rs"
 
-/// Load input and run either or both puzzle parts, measuring solution time.
-pub fn run<A: Display, B: Display>(
-    day: u8,
-    part1: impl FnOnce(&str) -> A,
-    part2: impl FnOnce(&str) -> B,
-) -> Result<(), Box<dyn Error>> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let mut path = root.join(format!("inputs/day{day:02}.txt"));
-    let mut part = String::from("both");
-    let mut args = env::args().skip(1);
-
-    while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "--example" => path = root.join(format!("inputs/day{day:02}-example.txt")),
-            "--input" => path = args.next().ok_or("--input requires a file path")?.into(),
-            "--part" => {
-                part = args.next().ok_or("--part requires 1, 2, or both")?;
-                if !matches!(part.as_str(), "1" | "2" | "both") {
-                    return Err("--part requires 1, 2, or both".into());
-                }
-            }
-            "--help" | "-h" => {
-                println!("Usage: day{day:02} [--example | --input PATH] [--part 1|2|both]");
-                return Ok(());
-            }
-            _ => return Err(format!("Unknown argument: {arg}. Use --help for usage.").into()),
-        }
-    }
-
-    let input = std::fs::read_to_string(&path)
-        .map_err(|error| io::Error::new(error.kind(), format!("{}: {error}", path.display())))?;
-
-    if part != "2" {
-        let start = Instant::now();
-        let answer = part1(&input);
-        let elapsed = start.elapsed();
-        println!("Part 1: {answer} ({elapsed:?})");
-    }
-    if part != "1" {
-        let start = Instant::now();
-        let answer = part2(&input);
-        let elapsed = start.elapsed();
-        println!("Part 2: {answer} ({elapsed:?})");
-    }
-    Ok(())
-}
-EOF
+write_file "$year_dir/src/lib.rs" < "$base_dir/templates/lib.rs"
 
 if [[ -e "$year_dir/new-day.sh" || -L "$year_dir/new-day.sh" ]]; then
     echo "Kept $year_dir/new-day.sh"
@@ -123,6 +107,51 @@ cargo run --bin day01 -- --example --part 1
 cargo run --release --bin day01
 cargo run --bin day01 -- --input /path/to/input.txt --part 2
 ```
+
+Run all existing days with `cargo run --release` (the default binary), or
+explicitly with `cargo run --release --bin all`. Options are forwarded to
+each day, for example `cargo run --release -- --example --part 1`.
+New `src/bin/dayNN.rs` files (or `src/bin/dayNN/main.rs`) are discovered at
+build time without a registry to edit. Each day runs in a separate process;
+a failure is reported and the remaining days still run. The command exits
+unsuccessfully if any day fails. Keep the scaffold's `main` signature when
+adding days. Use `--bin dayNN` to run an individual day.
+
+Benchmark selected parts with Criterion, keeping the same daily functions:
+
+```sh
+cargo run --release --bin day01 -- --bench
+cargo run --release --bin day01 -- --example --part 1 --bench --bench-ms 500
+cargo run --release -- --bench
+```
+
+`--bench` prints each selected answer once, then measures repeated solver
+calls. File loading, answer formatting, and process startup are excluded;
+parsing inside a solver and dropping its returned value are included.
+Solutions should produce the same result each time without side effects.
+Criterion handles warmup, sampling, confidence intervals, and comparisons
+with previous runs. The default is 100 ms warmup, 30 samples, and a 1000 ms
+measurement target per part. `--bench-ms N` requires `--bench` and a positive
+integer; it changes the measurement target. Slow solvers may take longer
+to collect enough samples. Use release builds for useful comparisons.
+Results are saved under `target/criterion/<input-hash>/`, so
+benchmarks on different input contents have separate baselines. Plotting
+and Criterion's optional default features are disabled to keep dependencies
+smaller. These commands use `cargo run`; there is no separate benchmark
+registration or `cargo bench` target to maintain.
+
+A benchmark run prints `Total benchmark mean`: the sum of Criterion's mean
+time per call for the parts completed in that invocation. The all-days
+runner combines completed parts across days, even if a later part fails.
+This total excludes warmup, repeated sampling, and process startup time.
+
+Release builds use optimization level 3, fat LTO, one codegen unit, and
+abort-on-panic. Panics terminate immediately without unwinding or running
+stack destructors. `.cargo/config.toml` targets the build machine's CPU in
+all profiles; rebuild on other machines rather than distributing binaries.
+Run Cargo from this year directory so it loads that config. These settings
+favor runtime speed over build time; benchmark individual solutions to
+measure the benefit.
 
 Puzzle input goes in `inputs/day01.txt`; examples go in
 `inputs/day01-example.txt`. Both are ignored by Git. Input whitespace is

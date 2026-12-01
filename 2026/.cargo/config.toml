@@ -1,0 +1,5 @@
+# Optimize for the machine compiling these local puzzle solutions.
+# This applies to every profile. Run Cargo from this year directory.
+# Rebuild on other machines rather than distributing these binaries.
+[build]
+rustflags = ["-C", "target-cpu=native"]

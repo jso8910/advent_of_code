@@ -1,7 +1,7 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-fn part1(_input: &str) -> u64 {
-    let numbers: HashMap<u64, u64> = _input
+fn part1(input: &str) -> u64 {
+    let numbers: HashMap<u64, u64> = input
         .lines()
         .filter_map(|line| line.trim().parse().ok())
         .fold(HashMap::new(), |mut acc, item| {
@@ -20,8 +20,8 @@ fn part1(_input: &str) -> u64 {
     largest_values.into_iter().fold(1, |acc, (num, _)| acc * num)
 }
 
-fn part2(_input: &str) -> u64 {
-    let numbers: HashMap<u64, u64> = _input
+fn part2(input: &str) -> u64 {
+    let numbers: HashMap<u64, u64> = input
         .lines()
         .filter_map(|line| line.trim().parse().ok())
         .fold(HashMap::new(), |mut acc, item| {

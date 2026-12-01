@@ -2,5 +2,21 @@
 name = "aoc2026"
 version = "0.1.0"
 edition = "2024"
+default-run = "all"
 
 [dependencies]
+serde_json = "1.0"
+criterion = { version = "0.8.2", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Tests stay in the individual day binaries.
+[[bin]]
+name = "all"
+path = "src/bin/all.rs"
+test = false
+bench = false

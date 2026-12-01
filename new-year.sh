@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     echo "Usage: $0 YEAR"
-    echo "Create a Rust Advent of Code project next to this script. Existing files are kept."
+    echo "Create a Rust Advent of Code project next to this script. Existing year files are kept; VS Code project links are updated."
 }
 
 if [[ $# -eq 1 && ( $1 == --help || $1 == -h ) ]]; then
@@ -15,6 +15,11 @@ if [[ $# -ne 1 || ! $1 =~ ^[0-9]{4}$ ]] || (( 10#$1 < 2015 )); then
     exit 1
 fi
 
+if ! command -v python3 > /dev/null 2>&1; then
+    echo "Python 3 is required to register the Rust years in VS Code." >&2
+    exit 1
+fi
+
 base_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 year=$1
 year_dir="$base_dir/$year"
@@ -23,7 +28,7 @@ if [[ ! -f $day_template ]]; then
     echo "Missing day script template: $day_template" >&2
     exit 1
 fi
-for template in all.rs build.rs lib.rs; do
+for template in all.rs build.rs lib.rs link-projects.py; do
     if [[ ! -f "$base_dir/templates/$template" ]]; then
         echo "Missing template: $base_dir/templates/$template" >&2
         exit 1
@@ -114,7 +119,7 @@ each day, for example `cargo run --release -- --example --part 1`.
 New `src/bin/dayNN.rs` files (or `src/bin/dayNN/main.rs`) are discovered at
 build time without a registry to edit. Each day runs in a separate process;
 a failure is reported and the remaining days still run. The command exits
-unsuccessfully if any day fails. Keep the scaffold's `main` signature when
+unsuccessfully if any day fails. Keep the scaffold's `pub(crate) fn main` signature when
 adding days. Use `--bin dayNN` to run an individual day.
 
 Benchmark selected parts with Criterion, keeping the same daily functions:
@@ -172,10 +177,17 @@ cargo test
 cargo fmt
 ```
 
+The year setup script also registers all Rust year manifests in the parent
+workspace's `.vscode/settings.json`. Existing settings and comments are
+preserved, and rerunning setup does not duplicate links. Python 3 is required
+for this settings update.
+
 Shared utilities can go in `src/lib.rs`. Dependencies go in `Cargo.toml`.
 Commit `Cargo.lock` for reproducible builds. Running the setup scripts again
 preserves existing files. The day script supports days 1 through 25; create
 only the days offered by your year's event.
 EOF
+
+python3 "$base_dir/templates/link-projects.py" "$base_dir"
 
 printf '\nReady. Next:\n  cd %q\n  ./new-day.sh 1\n' "$year_dir"

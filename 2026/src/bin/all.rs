@@ -9,7 +9,7 @@ use std::{
 type Day = (&'static str, fn() -> Result<(), Box<dyn Error>>);
 const CHILD_DAY: &str = "AOC_ALL_CHILD_DAY";
 
-// Each module gets a wrapper that can call the day's existing private main.
+// The generated registry links day modules through their crate-visible mains.
 include!(concat!(env!("OUT_DIR"), "/all_days.rs"));
 
 fn main() -> Result<(), Box<dyn Error>> {

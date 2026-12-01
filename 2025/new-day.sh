@@ -45,7 +45,7 @@ fn part2(_input: &str) -> u64 {
     todo!()
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
     $crate_name::run($day, part1, part2)
 }
 

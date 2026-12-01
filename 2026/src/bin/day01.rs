@@ -40,7 +40,7 @@ fn part2(input: &str) -> u64 {
     largest_values.into_iter().fold(1, |acc, (num, _)| acc * num)
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
     aoc2026::run(1, part1, part2)
 }
 

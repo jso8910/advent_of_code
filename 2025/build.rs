@@ -37,16 +37,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut generated = String::new();
     for (name, path) in &days {
-        generated.push_str(&format!(
-            "mod {name} {{\n\
-             include!({path:?});\n\
-             pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {{ main() }}\n\
-             }}\n"
-        ));
+        generated.push_str(&format!("#[path = {path:?}] mod {name};\n"));
     }
     generated.push_str("const DAYS: &[Day] = &[\n");
     for (name, _) in &days {
-        generated.push_str(&format!("({name:?}, {name}::run),\n"));
+        generated.push_str(&format!("({name:?}, {name}::main),\n"));
     }
     generated.push_str("];\n");
     fs::write(

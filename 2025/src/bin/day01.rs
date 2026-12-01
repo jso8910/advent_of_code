@@ -58,7 +58,7 @@ fn part2(input: &str) -> u64 {
     count
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
     aoc2025::run(1, part1, part2)
 }
 

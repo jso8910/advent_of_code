@@ -16,7 +16,7 @@ each day, for example `cargo run --release -- --example --part 1`.
 New `src/bin/dayNN.rs` files (or `src/bin/dayNN/main.rs`) are discovered at
 build time without a registry to edit. Each day runs in a separate process;
 a failure is reported and the remaining days still run. The command exits
-unsuccessfully if any day fails. Keep the scaffold's `main` signature when
+unsuccessfully if any day fails. Keep the scaffold's `pub(crate) fn main` signature when
 adding days. Use `--bin dayNN` to run an individual day.
 
 Benchmark selected parts with Criterion, keeping the same daily functions:

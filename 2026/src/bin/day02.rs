@@ -1,4 +1,4 @@
-use std::{collections::HashMap, u64};
+use std::collections::HashMap;
 
 const RED: u64 = 0;
 const ORANGE: u64 = 1;

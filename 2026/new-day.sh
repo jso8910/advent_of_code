@@ -84,4 +84,4 @@ done
 
 printf '\nReady. From %s:\n' "$project_dir"
 printf '  cargo test --bin day%s\n' "$padded_day"
-printf '  cargo run --bin day%s -- --example --part 1\n' "$padded_day"
+printf '  cargo run --bin day%s -- --part 1 --example\n' "$padded_day"

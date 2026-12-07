@@ -105,7 +105,6 @@ fn part2(input: &str) -> String {
     // Choose an arbitrary corner and use its two adjacent corners as provisional axes.
     // Try the different origin_idxes until we get a consistent answer
     for origin_idx in 0..=3 {
-        let origin = corners[origin_idx];
         let adjacent_corner_indices = corners.iter()
             .enumerate()
             .filter_map(|(i, &corner)| {
@@ -116,7 +115,6 @@ fn part2(input: &str) -> String {
 
         for axis_comb in 0..=1 {
             let x_axis_idx = adjacent_corner_indices[axis_comb];
-            let x_axis_corner = corners[x_axis_idx];
             let y_axis_idx = adjacent_corner_indices[1 - axis_comb];
 
             // Assume the point is correctly oriented wrt 1

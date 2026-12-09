@@ -242,9 +242,9 @@ pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    // use super::*;
 
-    const EXAMPLE: &str = include_str!("../../inputs/day07-example.txt");
+    // const EXAMPLE: &str = include_str!("../../inputs/day07-example.txt");
 
     // #[test]
     // #[ignore = "Add example input and expected answer, then remove this attribute"]

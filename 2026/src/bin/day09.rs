@@ -227,25 +227,6 @@ impl Wire  {
         }
     }
 
-    pub fn print_grid(grid: &Grid) {
-        for y in 0..grid.height {
-            for x in 0..grid.width {
-                let c = match grid[(x, y)] {
-                    Self::Damaged => '.',
-                    Self::Vertical => '|',
-                    Self::Horizontal => '-',
-                    Self::TopLeft => 'F',
-                    Self::TopRight => '7',
-                    Self::BottomLeft => 'L',
-                    Self::BottomRight => 'J',
-                    Self::Obstructed => '#',
-                };
-                print!("{c}");
-            }
-            println!();
-        }
-    }
-
     pub fn points_down(wire: &Wire) -> Connection {
         match wire {
             Wire::Damaged => Connection::Unknown,
@@ -466,7 +447,6 @@ impl Wire  {
 fn part1(input: &str) -> u64 {
     let mut grid = Wire::from_grid(input);
     while Wire::elaborate_damaged(&mut grid) {}
-    // Wire::print_grid(&grid);
     Wire::grid_cost(&grid)
 }
 
@@ -474,10 +454,8 @@ fn part2(input: &str) -> u64 {
     let mut grid = CandidateGrid::from_grid(input);
     let pending: Vec<_> = grid.iter().map(|(pos, _)| pos).collect();
     assert!(grid.propagate(pending, &mut Vec::new()), "Grid has incompatible wires");
-    Wire::print_grid(&grid.to_grid());
     Wire::find_loop(&mut grid);
     let solved = grid.to_grid();
-    Wire::print_grid(&solved);
     Wire::grid_cost(&solved)
 }
 
